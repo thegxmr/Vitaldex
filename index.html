@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipScout – Get scouted for your gameplay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#13162b; --panel:#1c2040; --panel2:#252a52; --line:#343a6b;
+  --text:#eceef8; --muted:#a3a8cf; --accent:#ff5c7a; --accent-ink:#2a0710; --cyan:#4fd1e8; --ok:#5be3a4;
+  --head:'Chakra Petch',system-ui,sans-serif; --body:'Barlow',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1rem/1.55 var(--body)}
+a{color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
+.brand{font:700 1.5rem var(--head);letter-spacing:.02em;color:var(--text);text-decoration:none;cursor:pointer}
+.brand span{color:var(--accent)}
+nav{display:flex;gap:8px}
+button,.btn{font:600 .95rem var(--body);border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 16px;border-radius:6px;cursor:pointer}
+button:hover{background:var(--panel2)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.primary:hover{background:#ff7a93}
+main{max-width:1100px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
+h1,h2,h3{font-family:var(--head);margin:0 0 .4em;line-height:1.15}
+h1{font-size:clamp(2rem,5vw,3.2rem)}
+.lede{color:var(--muted);max-width:56ch;margin:0 0 24px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 24px}
+label{display:block;font-weight:500;font-size:.9rem;margin-bottom:4px;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+textarea{min-height:90px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:16px;cursor:pointer;text-align:left;color:var(--text);display:block;width:100%}
+.card:hover{background:var(--panel2)}
+.card h3{font-size:1.25rem}
+.meta{color:var(--muted);font-size:.92rem}
+.tag{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);margin:8px 6px 0 0}
+.tag.ok{border-color:var(--ok);color:var(--ok)}
+.empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
+.back{margin-bottom:18px}
+.profile{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
+@media(max-width:800px){.profile{grid-template-columns:1fr}}
+.clips{display:grid;gap:16px}
+.clip{aspect-ratio:16/9;width:100%;border:0;border-radius:6px;background:#000}
+.clipbox{background:var(--panel);border:1px dashed var(--line);border-radius:6px;padding:28px;text-align:center;color:var(--muted);aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;align-self:start}
+.side dl{margin:0 0 14px}.side dt{color:var(--muted);font-size:.85rem}.side dd{margin:0 0 10px;font-weight:600}
+form{display:grid;gap:14px;max-width:620px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.check{display:flex;gap:8px;align-items:center}.check input{width:auto}.check label{margin:0;color:var(--text)}
+.note{background:var(--panel);border-left:4px solid var(--cyan);padding:10px 14px;border-radius:4px;color:var(--muted);font-size:.92rem;margin:0 0 18px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ok);color:#06281a;padding:10px 18px;border-radius:6px;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.card{transition:background .15s}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#browse">Clip<span>Scout</span></a>
+  <nav>
+    <button data-go="browse">Browse players</button>
+    <button class="primary" data-go="create">Create your profile</button>
+  </nav>
+</header>
+<main id="app"></main>
+
+<script>
+/* ---------- Sample data (replace with a real database later) ---------- */
+var SAMPLE = [
+  {id:"s1",handle:"NovaStrike",game:"Valorant",rank:"Immortal 2",role:"Duelist",region:"North America",lft:true,bio:"Entry fragger with 3 years of ranked and two amateur league seasons. Calm on comms, always reviews VODs.",contact:"nova@example.com",clips:[]},
+  {id:"s2",handle:"PixelMonk",game:"League of Legends",rank:"Master",role:"Support",region:"Europe",lft:true,bio:"Enchanter and engage support. Looking for a semi-pro roster that scrims 4+ nights a week.",contact:"Discord: pixelmonk",clips:[]},
+  {id:"s3",handle:"RiftRunner",game:"Rocket League",rank:"Grand Champion 1",role:"Striker",region:"North America",lft:false,bio:"2v2 and 3v3 grinder. Currently on a team but open to offers for next season.",contact:"rift@example.com",clips:[]},
+  {id:"s4",handle:"Kestrel",game:"Counter-Strike 2",rank:"FACEIT Level 10",role:"AWPer",region:"Europe",lft:true,bio:"Primary AWPer, strong utility and mid-round calling. Available evenings CET.",contact:"kestrel@example.com",clips:[]},
+  {id:"s5",handle:"BlitzMaple",game:"Overwatch 2",rank:"Top 500",role:"Tank",region:"Oceania",lft:true,bio:"Main tank, flexes to off-tank. Past experience in Open Division.",contact:"Discord: blitzmaple",clips:[]}
+];
+var GAMES=["Valorant","League of Legends","Counter-Strike 2","Rocket League","Overwatch 2","Apex Legends","Fortnite","Dota 2","Other"];
+var REGIONS=["North America","Europe","Asia","Oceania","South America","Africa","Middle East"];
+
+/* Profiles made on this device are kept in the browser's localStorage. */
+function loadMine(){try{return JSON.parse(localStorage.getItem("clipscout_profiles")||"[]")}catch(e){return []}}
+function saveMine(list){try{localStorage.setItem("clipscout_profiles",JSON.stringify(list))}catch(e){}}
+var profiles = SAMPLE.concat(loadMine());
+var filters = {q:"",game:"",region:"",lft:false};
+
+/* ---------- Helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function ytId(url){
+  var m=String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+  return m?m[1]:null;
+}
+function safeUrl(u){return /^https?:\/\//i.test(u)?u:null}
+function opts(list,sel,blank){
+  return (blank?'<option value="">'+blank+'</option>':'')+list.map(function(o){return '<option'+(o===sel?' selected':'')+'>'+esc(o)+'</option>'}).join("");
+}
+function toast(msg){
+  var t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;
+  document.body.appendChild(t);setTimeout(function(){t.remove()},2600);
+}
+
+/* ---------- Views ---------- */
+function viewBrowse(){
+  var list=profiles.filter(function(p){
+    var hay=(p.handle+" "+p.rank+" "+p.role).toLowerCase();
+    return (!filters.q||hay.indexOf(filters.q.toLowerCase())>-1)&&(!filters.game||p.game===filters.game)&&(!filters.region||p.region===filters.region)&&(!filters.lft||p.lft);
+  });
+  var cards=list.map(function(p){
+    return '<button class="card" data-open="'+esc(p.id)+'"><h3>'+esc(p.handle)+'</h3>'
+      +'<div class="meta">'+esc(p.game)+' · '+esc(p.role)+'</div>'
+      +'<div class="meta">'+esc(p.rank)+' · '+esc(p.region)+'</div>'
+      +(p.lft?'<span class="tag ok">Looking for a team</span>':'<span class="tag">Not looking</span>')
+      +(p.clips&&p.clips.length?'<span class="tag">'+p.clips.length+' clip'+(p.clips.length>1?'s':'')+'</span>':'')
+      +'</button>';
+  }).join("");
+  return '<h1>Find players who are ready to be signed.</h1>'
+    +'<p class="lede">Browse gameplay profiles by game, region, and availability. Open a profile to watch clips and get in touch.</p>'
+    +'<p class="note">Prototype: the first five players are samples. Profiles you create are saved only in this browser.</p>'
+    +'<div class="filters">'
+    +'<div><label for="fq">Search</label><input id="fq" type="search" placeholder="Name, rank, or role" value="'+esc(filters.q)+'"></div>'
+    +'<div><label for="fg">Game</label><select id="fg">'+opts(GAMES,filters.game,"All games")+'</select></div>'
+    +'<div><label for="fr">Region</label><select id="fr">'+opts(REGIONS,filters.region,"All regions")+'</select></div>'
+    +'<div class="check" style="align-self:end;padding-bottom:9px"><input id="fl" type="checkbox"'+(filters.lft?' checked':'')+'><label for="fl">Looking for a team only</label></div>'
+    +'</div>'
+    +(list.length?'<div class="grid">'+cards+'</div>':'<div class="empty">No players match those filters. Clear a filter to see more.</div>');
+}
+
+function viewProfile(id){
+  var p=profiles.filter(function(x){return x.id===id})[0];
+  if(!p) return '<div class="empty">That profile no longer exists.</div>';
+  var clips=(p.clips||[]).map(function(u){
+    var id2=ytId(u),safe=safeUrl(u);
+    if(id2) return '<iframe class="clip" src="https://www.youtube-nocookie.com/embed/'+id2+'" title="Gameplay clip by '+esc(p.handle)+'" allowfullscreen loading="lazy"></iframe>';
+    if(safe) return '<div class="clipbox"><span>This clip can’t be embedded yet.</span><a href="'+esc(safe)+'" target="_blank" rel="noopener noreferrer">Watch it on the original site</a></div>';
+    return "";
+  }).join("");
+  if(!clips) clips='<div class="clipbox"><strong>No clips yet</strong><span>Players add YouTube links when they edit their profile.</span></div>';
+  return '<button class="back" data-go="browse">Back to players</button>'
+    +'<div class="profile"><section><h1>'+esc(p.handle)+'</h1>'
+    +'<p class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</p>'
+    +'<p>'+esc(p.bio)+'</p><h2>Clips</h2><div class="clips">'+clips+'</div></section>'
+    +'<aside class="side"><dl><dt>Region</dt><dd>'+esc(p.region)+'</dd><dt>Status</dt><dd>'+(p.lft?'Looking for a team':'Not looking right now')+'</dd></dl>'
+    +'<button class="primary" id="contactBtn" style="width:100%">Contact player</button>'
+    +'<div id="contactOut" class="meta" style="margin-top:12px"></div></aside></div>';
+}
+
+function viewCreate(){
+  return '<h1>Create your player profile</h1>'
+    +'<p class="lede">Tell teams who you are and show them your best plays. You can add clips by pasting YouTube links.</p>'
+    +'<form id="form" novalidate>'
+    +'<div class="row"><div><label for="f_handle">Gamer tag</label><input id="f_handle" required maxlength="30"></div>'
+    +'<div><label for="f_game">Main game</label><select id="f_game">'+opts(GAMES,"")+'</select></div></div>'
+    +'<div class="row"><div><label for="f_rank">Rank</label><input id="f_rank" maxlength="40" placeholder="e.g. Diamond 3"></div>'
+    +'<div><label for="f_role">Role</label><input id="f_role" maxlength="40" placeholder="e.g. Support"></div></div>'
+    +'<div><label for="f_region">Region</label><select id="f_region">'+opts(REGIONS,"")+'</select></div>'
+    +'<div><label for="f_bio">About you</label><textarea id="f_bio" maxlength="500" placeholder="Playstyle, experience, availability"></textarea></div>'
+    +'<div><label for="f_c1">Clip link 1 (YouTube)</label><input id="f_c1" type="url" placeholder="https://youtube.com/watch?v=..."></div>'
+    +'<div><label for="f_c2">Clip link 2</label><input id="f_c2" type="url"></div>'
+    +'<div><label for="f_c3">Clip link 3</label><input id="f_c3" type="url"></div>'
+    +'<div><label for="f_contact">How should teams contact you?</label><input id="f_contact" maxlength="80" placeholder="Discord name or email"></div>'
+    +'<div class="check"><input id="f_lft" type="checkbox" checked><label for="f_lft">I’m looking for a team</label></div>'
+    +'<div id="err" class="meta" role="alert" style="color:var(--accent)"></div>'
+    +'<div><button class="primary" type="submit">Publish profile</button></div></form>';
+}
+
+/* ---------- Router ---------- */
+var app=document.getElementById("app");
+function route(){
+  var h=location.hash.replace("#","")||"browse";
+  if(h==="create") app.innerHTML=viewCreate();
+  else if(h.indexOf("p-")===0) app.innerHTML=viewProfile(h.slice(2));
+  else app.innerHTML=viewBrowse();
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- Events (delegated) ---------- */
+document.addEventListener("click",function(e){
+  var go=e.target.closest("[data-go]"); if(go){location.hash=go.getAttribute("data-go");return}
+  var op=e.target.closest("[data-open]"); if(op){location.hash="p-"+op.getAttribute("data-open");return}
+  if(e.target.id==="contactBtn"){
+    var h=location.hash.slice(3);
+    var p=profiles.filter(function(x){return x.id===h})[0];
+    document.getElementById("contactOut").textContent="Contact: "+p.contact+" (In the full version, this opens a private chat.)";
+  }
+});
+document.addEventListener("input",function(e){
+  var id=e.target.id;
+  if(id==="fq"){filters.q=e.target.value;refilter("fq")}
+  if(id==="fg"){filters.game=e.target.value;refilter()}
+  if(id==="fr"){filters.region=e.target.value;refilter()}
+  if(id==="fl"){filters.lft=e.target.checked;refilter()}
+});
+function refilter(keepFocus){
+  app.innerHTML=viewBrowse();
+  if(keepFocus){var el=document.getElementById(keepFocus);el.focus();el.setSelectionRange(el.value.length,el.value.length)}
+}
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="form") return;
+  e.preventDefault();
+  var v=function(i){return document.getElementById(i).value.trim()};
+  var err=document.getElementById("err");
+  if(!v("f_handle")){err.textContent="Enter a gamer tag to continue.";return}
+  if(!v("f_region")){err.textContent="Choose your region so teams can find you.";return}
+  var clips=[v("f_c1"),v("f_c2"),v("f_c3")].filter(function(u){return u&&safeUrl(u)});
+  var p={id:"u"+Date.now(),handle:v("f_handle"),game:v("f_game"),rank:v("f_rank")||"Unranked",role:v("f_role")||"Flex",region:v("f_region"),
+    lft:document.getElementById("f_lft").checked,bio:v("f_bio")||"No bio yet.",contact:v("f_contact")||"Not provided",clips:clips};
+  var mine=loadMine();mine.push(p);saveMine(mine);profiles.push(p);
+  toast("Profile published");location.hash="p-"+p.id;
+});
+
+route();
+</script>
+</body>
+</html>
