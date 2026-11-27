@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClipScout – Get scouted for your gameplay</title>
+<title>VitalDex – Get scouted for your gameplay</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
-  --bg:#13162b; --panel:#1c2040; --panel2:#252a52; --line:#343a6b;
-  --text:#eceef8; --muted:#a3a8cf; --accent:#ff5c7a; --accent-ink:#2a0710; --cyan:#4fd1e8; --ok:#5be3a4;
-  --head:'Chakra Petch',system-ui,sans-serif; --body:'Barlow',system-ui,sans-serif;
+  --bg:#172052; --panel:#202c75; --panel2:#2a3a94; --line:#4658b8;
+  --text:#eceef8; --muted:#b9c0ee; --accent:#2fd36b; --accent-ink:#04230f; --err:#ff9a9a; --cyan:#5ee6ff; --ok:#5be3a4;
+  --head:'Bricolage Grotesque',system-ui,sans-serif; --body:'Nunito Sans',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:400 1rem/1.55 var(--body)}
@@ -21,11 +21,11 @@ a{color:var(--cyan)}
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line)}
 .brand{font:700 1.5rem var(--head);letter-spacing:.02em;color:var(--text);text-decoration:none;cursor:pointer}
 .brand span{color:var(--accent)}
-nav{display:flex;gap:8px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
 button,.btn{font:600 .95rem var(--body);border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 16px;border-radius:6px;cursor:pointer}
 button:hover{background:var(--panel2)}
 .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.primary:hover{background:#ff7a93}
+.primary:hover{background:#62e594}
 main{max-width:1100px;margin:0 auto;padding:28px clamp(16px,4vw,40px) 80px}
 h1,h2,h3{font-family:var(--head);margin:0 0 .4em;line-height:1.15}
 h1{font-size:clamp(2rem,5vw,3.2rem)}
@@ -41,6 +41,18 @@ textarea{min-height:90px;resize:vertical}
 .meta{color:var(--muted);font-size:.92rem}
 .tag{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--line);margin:8px 6px 0 0}
 .tag.ok{border-color:var(--ok);color:var(--ok)}
+.tag.cy{border-color:var(--cyan);color:var(--cyan)}
+.ev{cursor:default}.ev:hover{background:var(--panel)}
+.teams{list-style:none;margin:0;padding:0;display:grid;gap:10px}.team{flex-wrap:wrap;display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:6px}.pos{font:800 1.1rem var(--head);color:var(--accent);min-width:1.5em}
+.cw{position:relative}.cw h3{padding-right:40px}
+.bm{padding:4px 9px;font-size:1.1rem;line-height:1.2}
+.cw .bm{position:absolute;top:8px;right:8px}
+.bm[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.bm.full{width:100%;font-size:.95rem;padding:9px 16px}
+.linkbtn{background:none;border:0;padding:0;color:var(--cyan);font:700 1.05rem var(--head);cursor:pointer;text-align:left;text-decoration:underline}
+.linkbtn:hover{background:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#gsearch{flex:1 1 220px;max-width:380px}
 .empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
 .back{margin-bottom:18px}
 .profile{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
@@ -61,9 +73,13 @@ form{display:grid;gap:14px;max-width:620px}
 </head>
 <body>
 <header>
-  <a class="brand" href="#browse">Clip<span>Scout</span></a>
+  <a class="brand" href="#browse">Vital<span>Dex</span></a>
+  <form id="gsearch" role="search"><label class="sr" for="gq">Search</label><input id="gq" type="search" placeholder="Search players, teams, events"></form>
   <nav>
-    <button data-go="browse">Browse players</button>
+    <button data-go="browse">Players</button>
+    <button data-go="orgs">Organizations</button>
+    <button data-go="events">Events</button>
+    <button data-go="saved">Saved</button>
     <button class="primary" data-go="create">Create your profile</button>
   </nav>
 </header>
@@ -108,17 +124,10 @@ function viewBrowse(){
     var hay=(p.handle+" "+p.rank+" "+p.role).toLowerCase();
     return (!filters.q||hay.indexOf(filters.q.toLowerCase())>-1)&&(!filters.game||p.game===filters.game)&&(!filters.region||p.region===filters.region)&&(!filters.lft||p.lft);
   });
-  var cards=list.map(function(p){
-    return '<button class="card" data-open="'+esc(p.id)+'"><h3>'+esc(p.handle)+'</h3>'
-      +'<div class="meta">'+esc(p.game)+' · '+esc(p.role)+'</div>'
-      +'<div class="meta">'+esc(p.rank)+' · '+esc(p.region)+'</div>'
-      +(p.lft?'<span class="tag ok">Looking for a team</span>':'<span class="tag">Not looking</span>')
-      +(p.clips&&p.clips.length?'<span class="tag">'+p.clips.length+' clip'+(p.clips.length>1?'s':'')+'</span>':'')
-      +'</button>';
-  }).join("");
+  var cards=list.map(playerCard).join("");
   return '<h1>Find players who are ready to be signed.</h1>'
     +'<p class="lede">Browse gameplay profiles by game, region, and availability. Open a profile to watch clips and get in touch.</p>'
-    +'<p class="note">Prototype: the first five players are samples. Profiles you create are saved only in this browser.</p>'
+    +'<p class="note">Prototype: the sample players and organizations are made up. Profiles you create are saved only in this browser.</p>'
     +'<div class="filters">'
     +'<div><label for="fq">Search</label><input id="fq" type="search" placeholder="Name, rank, or role" value="'+esc(filters.q)+'"></div>'
     +'<div><label for="fg">Game</label><select id="fg">'+opts(GAMES,filters.game,"All games")+'</select></div>'
@@ -131,6 +140,7 @@ function viewBrowse(){
 function viewProfile(id){
   var p=profiles.filter(function(x){return x.id===id})[0];
   if(!p) return '<div class="empty">That profile no longer exists.</div>';
+  var org=SAMPLE_ORGS.filter(function(o){return (o.players||[]).indexOf(p.id)>-1})[0];
   var clips=(p.clips||[]).map(function(u){
     var id2=ytId(u),safe=safeUrl(u);
     if(id2) return '<iframe class="clip" src="https://www.youtube-nocookie.com/embed/'+id2+'" title="Gameplay clip by '+esc(p.handle)+'" allowfullscreen loading="lazy"></iframe>';
@@ -138,12 +148,14 @@ function viewProfile(id){
     return "";
   }).join("");
   if(!clips) clips='<div class="clipbox"><strong>No clips yet</strong><span>Players add YouTube links when they edit their profile.</span></div>';
-  return '<button class="back" data-go="browse">Back to players</button>'
+  return '<button class="back" data-back="1">Back</button>'
     +'<div class="profile"><section><h1>'+esc(p.handle)+'</h1>'
     +'<p class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</p>'
+    +(org?'<p class="meta">Team: <button class="linkbtn" data-org="'+esc(org.id)+'">'+esc(org.name)+'</button></p>':'')
     +'<p>'+esc(p.bio)+'</p><h2>Clips</h2><div class="clips">'+clips+'</div></section>'
     +'<aside class="side"><dl><dt>Region</dt><dd>'+esc(p.region)+'</dd><dt>Status</dt><dd>'+(p.lft?'Looking for a team':'Not looking right now')+'</dd></dl>'
     +'<button class="primary" id="contactBtn" style="width:100%">Contact player</button>'
+    +'<div style="height:8px"></div>'+bmBtn("p",p.id,"full")
     +'<div id="contactOut" class="meta" style="margin-top:12px"></div></aside></div>';
 }
 
@@ -162,9 +174,268 @@ function viewCreate(){
     +'<div><label for="f_c3">Clip link 3</label><input id="f_c3" type="url"></div>'
     +'<div><label for="f_contact">How should teams contact you?</label><input id="f_contact" maxlength="80" placeholder="Discord name or email"></div>'
     +'<div class="check"><input id="f_lft" type="checkbox" checked><label for="f_lft">I’m looking for a team</label></div>'
-    +'<div id="err" class="meta" role="alert" style="color:var(--accent)"></div>'
+    +'<div id="err" class="meta" role="alert" style="color:var(--err)"></div>'
     +'<div><button class="primary" type="submit">Publish profile</button></div></form>';
 }
+
+/* ---------- Organizations and community events ---------- */
+var SAMPLE_ORGS=[
+{id:"o1",name:"Northern Lights Esports",type:"Semi-pro",games:["Valorant","Counter-Strike 2"],region:"North America",recruiting:true,roles:["Duelist","Initiator"],reqs:"Immortal+ rank, 20 hours a week available, and willingness to attend online tryouts.",about:"Semi-pro roster competing in regional qualifiers. Coach-led VOD reviews twice a week.",contact:"recruit@example.com",verified:true},
+{id:"o2",name:"Pacific Rim Academy",type:"Academy",games:["League of Legends","Overwatch 2"],region:"Oceania",recruiting:true,roles:["Support","Tank"],reqs:"Master+ or Top 500, age 16+, and strong communication.",about:"Development academy that feeds players into a pro roster, with coaching and analyst support.",contact:"Discord: pacificrim",verified:false},
+{id:"o3",name:"Crimson Tide Gaming",type:"Amateur",games:["Rocket League"],region:"Europe",recruiting:false,roles:[],reqs:"Roster is full this season. Check back for spring tryouts.",about:"Friendly amateur club entering weekend cups.",contact:"crimson@example.com",verified:false}
+];
+var SAMPLE_EVENTS=[
+{id:"e1",type:"Tournament",title:"Winter Cup 5v5",game:"Valorant",date:"2026-12-12",time:"18:00",region:"North America",format:"Single elimination, Bo1",spots:"16 teams",prize:"Bragging rights",contact:"Discord: wintercup"},
+{id:"e2",type:"Scrim",title:"Diamond+ scrim night",game:"League of Legends",date:"2026-12-03",time:"20:00",region:"Europe",format:"Best of 3 scrims",spots:"4 teams",prize:"",contact:"Discord: scrimnight"},
+{id:"e3",type:"Tournament",title:"Weekend 3v3 Open",game:"Rocket League",date:"2026-12-19",time:"15:00",region:"Europe",format:"Double elimination",spots:"32 teams",prize:"Small prize pool",contact:"cup@example.com"}
+];
+function loadEv(){try{return JSON.parse(localStorage.getItem("vitaldex_events")||"[]")}catch(e){return []}}
+function saveEv(l){try{localStorage.setItem("vitaldex_events",JSON.stringify(l))}catch(e){}}
+var ofil={q:"",game:"",region:"",rec:false}, efil={q:"",game:"",type:"",region:""};
+function fmtDate(d,t){var x=new Date(d+"T00:00:00");return (isNaN(x)?d:x.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))+(t?" at "+t:"")}
+
+function viewOrgs(){
+  var list=SAMPLE_ORGS.filter(function(o){
+    return (!ofil.q||(o.name+" "+o.type).toLowerCase().indexOf(ofil.q.toLowerCase())>-1)&&(!ofil.game||o.games.indexOf(ofil.game)>-1)&&(!ofil.region||o.region===ofil.region)&&(!ofil.rec||o.recruiting);
+  });
+  var cards=list.map(orgCard).join("");
+  return '<h1>Find an organization to join.</h1>'
+    +'<p class="lede">See which teams are recruiting, what roles they need, and what they expect from players.</p>'
+    +'<p class="note">Prototype: these organizations are samples.</p>'
+    +'<div class="filters"><div><label for="o_q">Search</label><input id="o_q" type="search" placeholder="Organization name" value="'+esc(ofil.q)+'"></div>'
+    +'<div><label for="o_g">Game</label><select id="o_g">'+opts(GAMES,ofil.game,"All games")+'</select></div>'
+    +'<div><label for="o_r">Region</label><select id="o_r">'+opts(REGIONS,ofil.region,"All regions")+'</select></div>'
+    +'<div class="check" style="align-self:end;padding-bottom:9px"><input id="o_l" type="checkbox"'+(ofil.rec?' checked':'')+'><label for="o_l">Recruiting only</label></div></div>'
+    +(list.length?'<div class="grid">'+cards+'</div>':'<div class="empty">No organizations match those filters. Clear a filter to see more.</div>');
+}
+function viewOrg(id){
+  var o=SAMPLE_ORGS.filter(function(x){return x.id===id})[0];
+  if(!o) return '<div class="empty">That organization no longer exists.</div>';
+  var roles=o.roles.length?o.roles.map(function(r){return '<span class="tag ok">'+esc(r)+'</span>'}).join(""):'<span class="meta">No open roles right now.</span>';
+  var players=(o.players||[]).map(function(pid){return profiles.filter(function(x){return x.id===pid})[0]}).filter(Boolean);
+  var prow=players.map(function(p){return '<li class="team"><div style="flex:1"><button class="linkbtn" data-open="'+esc(p.id)+'">'+esc(p.handle)+'</button><div class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</div></div>'+bmBtn("p",p.id)+'</li>'}).join("");
+  var srow=(o.staff||[]).map(function(m){return '<li class="team"><div style="flex:1"><strong>'+esc(m.name)+'</strong><div class="meta">'+esc(m.title)+'</div></div></li>'}).join("");
+  return '<button class="back" data-back="1">Back</button>'
+    +'<div class="profile"><section><h1>'+esc(o.name)+'</h1>'
+    +'<p class="meta">'+esc(o.type)+' · '+esc(o.region)+' · '+esc(o.games.join(", "))+'</p>'
+    +'<p>'+esc(o.about)+'</p><h2>Open roles</h2><div>'+roles+'</div>'
+    +'<h2 style="margin-top:22px">What they look for</h2><p>'+esc(o.reqs)+'</p>'
+    +'<h2 style="margin-top:22px">Player roster</h2>'+(prow?'<ul class="teams">'+prow+'</ul>':'<p class="meta">No players listed yet.</p>')
+    +'<h2 style="margin-top:22px">Staff</h2>'+(srow?'<ul class="teams">'+srow+'</ul>':'<p class="meta">No staff listed yet.</p>')+'</section>'
+    +'<aside class="side"><dl><dt>Status</dt><dd>'+(o.recruiting?'Recruiting':'Not recruiting')+'</dd><dt>Verification</dt><dd>'+(o.verified?'Verified organization':'Not verified yet')+'</dd></dl>'
+    +'<button class="primary" data-contact="'+esc(o.contact)+'" style="width:100%">Get in touch</button>'
+    +'<div style="height:8px"></div>'+bmBtn("o",o.id,"full")
+    +'<div id="orgOut" class="meta" style="margin-top:12px"></div></aside></div>';
+}
+function viewEvents(){
+  var all=SAMPLE_EVENTS.concat(loadEv()).sort(function(a,b){return a.date<b.date?-1:1});
+  var list=all.filter(function(e){
+    return (!efil.q||e.title.toLowerCase().indexOf(efil.q.toLowerCase())>-1)&&(!efil.game||e.game===efil.game)&&(!efil.type||e.type===efil.type)&&(!efil.region||e.region===efil.region);
+  });
+  var cards=list.map(function(e){
+    return '<article class="card ev"><h3>'+esc(e.title)+'</h3>'
+      +'<div class="meta">'+esc(fmtDate(e.date,e.time))+'</div><div class="meta">'+esc(e.game)+' · '+esc(e.region)+'</div>'
+      +'<div class="meta">'+esc(e.format)+' · '+esc(e.spots)+'</div>'+(e.prize?'<div class="meta">Prize: '+esc(e.prize)+'</div>':'')
+      +'<span class="tag cy">'+esc(e.type)+'</span><span class="tag">Community-run</span>'
+      +'<div class="meta">'+esc(spotsText(e))+'</div>'
+      +'<div style="margin-top:12px"><button class="primary" data-go="signup-'+esc(e.id)+'">Sign up your team</button></div></article>';
+  }).join("");
+  return '<h1>Community tournaments and scrims.</h1>'
+    +'<p class="lede">Find a scrim to sharpen your team, or enter a tournament run by other players. Host your own in a minute.</p>'
+    +'<div style="margin-bottom:18px"><button class="primary" data-go="host">Host an event</button></div>'
+    +'<div class="filters"><div><label for="e_q">Search</label><input id="e_q" type="search" placeholder="Event name" value="'+esc(efil.q)+'"></div>'
+    +'<div><label for="e_t">Type</label><select id="e_t">'+opts(["Tournament","Scrim"],efil.type,"All types")+'</select></div>'
+    +'<div><label for="e_g">Game</label><select id="e_g">'+opts(GAMES,efil.game,"All games")+'</select></div>'
+    +'<div><label for="e_r">Region</label><select id="e_r">'+opts(REGIONS,efil.region,"All regions")+'</select></div></div>'
+    +(list.length?'<div class="grid">'+cards+'</div>':'<div class="empty">No events match those filters. Clear a filter, or host the first one.</div>');
+}
+function viewHost(){
+  return '<button class="back" data-go="events">Back to events</button><h1>Host an event</h1>'
+    +'<p class="lede">Post a tournament or scrim so players and teams can find it.</p>'
+    +'<form id="evform" novalidate>'
+    +'<div class="row"><div><label for="h_title">Event name</label><input id="h_title" maxlength="60"></div>'
+    +'<div><label for="h_type">Type</label><select id="h_type"><option>Tournament</option><option>Scrim</option></select></div></div>'
+    +'<div class="row"><div><label for="h_game">Game</label><select id="h_game">'+opts(GAMES,"")+'</select></div>'
+    +'<div><label for="h_region">Region</label><select id="h_region">'+opts(REGIONS,"")+'</select></div></div>'
+    +'<div class="row"><div><label for="h_date">Date</label><input id="h_date" type="date"></div><div><label for="h_time">Start time</label><input id="h_time" type="time"></div></div>'
+    +'<div class="row"><div><label for="h_format">Format</label><input id="h_format" maxlength="60" placeholder="e.g. Single elimination, Bo3"></div>'
+    +'<div><label for="h_spots">Confirmed spots</label><input id="h_spots" maxlength="30" placeholder="e.g. 16 teams"></div></div>'
+    +'<div><label for="h_prize">Prize (optional)</label><input id="h_prize" maxlength="60"></div>'
+    +'<div><label for="h_contact">How should players sign up?</label><input id="h_contact" maxlength="80" placeholder="Discord invite or email"></div>'
+    +'<div id="herr" class="meta" role="alert" style="color:var(--err)"></div>'
+    +'<div><button class="primary" type="submit">Publish event</button></div></form>';
+}
+function refocus(id){var el=document.getElementById(id);if(!el)return;el.focus();if(el.type==="search")el.setSelectionRange(el.value.length,el.value.length)}
+var OMAP={o_q:"q",o_g:"game",o_r:"region"}, EMAP={e_q:"q",e_g:"game",e_t:"type",e_r:"region"};
+document.addEventListener("input",function(e){
+  var id=e.target.id,v=e.target.type==="checkbox"?e.target.checked:e.target.value;
+  if(id==="o_l"||OMAP[id]){if(id==="o_l")ofil.rec=v;else ofil[OMAP[id]]=v;app.innerHTML=viewOrgs();refocus(id)}
+  else if(EMAP[id]){efil[EMAP[id]]=v;app.innerHTML=viewEvents();refocus(id)}
+});
+document.addEventListener("click",function(e){
+  var og=e.target.closest("[data-org]");if(og){location.hash="o-"+og.getAttribute("data-org");return}
+  var ct=e.target.closest("[data-contact]");if(ct){document.getElementById("orgOut").textContent="Contact: "+ct.getAttribute("data-contact")+" (In the full version, this opens a private chat.)";return}
+});
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="evform")return;e.preventDefault();
+  var v=function(i){return document.getElementById(i).value.trim()},err=document.getElementById("herr");
+  if(!v("h_title")||!v("h_date")){err.textContent="Add an event name and a date to continue.";return}
+  if(!v("h_region")){err.textContent="Choose a region so players know who can join.";return}
+  var ev={id:"u"+Date.now(),type:v("h_type"),title:v("h_title"),game:v("h_game"),date:v("h_date"),time:v("h_time"),region:v("h_region"),format:v("h_format")||"To be announced",spots:v("h_spots")||"Open spots",prize:v("h_prize"),contact:v("h_contact")||"Not provided"};
+  var mine=loadEv();mine.push(ev);saveEv(mine);toast("Event published");location.hash="events";
+});
+
+/* ---------- Event signups (first come, first served) ---------- */
+var SAMPLE_SIGNUPS={e2:[
+{team:"Night Owls",contact:"Discord: nightowls",roster:"4 players",ts:1795700000000},
+{team:"Cobalt Five",contact:"cobalt@example.com",roster:"5 players",ts:1795703600000},
+{team:"Static Noise",contact:"Discord: staticnoise",roster:"5 players",ts:1795707200000}]};
+function loadSU(){try{return JSON.parse(localStorage.getItem("vitaldex_signups")||"{}")}catch(e){return {}}}
+function saveSU(o){try{localStorage.setItem("vitaldex_signups",JSON.stringify(o))}catch(e){}}
+function loadDR(){try{return JSON.parse(localStorage.getItem("vitaldex_drops")||"{}")}catch(e){return {}}}
+function saveDR(o){try{localStorage.setItem("vitaldex_drops",JSON.stringify(o))}catch(e){}}
+function allSU(id){return (SAMPLE_SIGNUPS[id]||[]).concat(loadSU()[id]||[])}
+function getSU(id){var d=loadDR()[id]||{};return allSU(id).filter(function(t){return !d[t.ts]}).sort(function(a,b){return a.ts-b.ts})}
+function getDropped(id){var d=loadDR()[id]||{};return allSU(id).filter(function(t){return d[t.ts]}).map(function(t){return {team:t.team,drop:d[t.ts]}})}
+var dropping=null;
+function dropForm(t){return '<div style="flex-basis:100%"><label for="d_contact">Confirm with the captain’s contact used at signup</label><input id="d_contact" maxlength="80"><div id="dperr" class="meta" role="alert" style="color:var(--err)"></div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-dropconfirm="'+t.ts+'">Confirm dropout</button><button data-dropcancel="1">Keep team in</button></div></div>'}
+function rerenderSignup(){app.innerHTML=viewSignup(location.hash.slice(8))}
+function capOf(e){var n=parseInt(e.spots,10);return isNaN(n)?null:n}
+function spotsText(e){var n=getSU(e.id).length,c=capOf(e);return c===null?n+" team"+(n===1?"":"s")+" signed up":Math.min(n,c)+" of "+c+" spots taken"+(n>c?" · "+(n-c)+" on waitlist":"")}
+function fmtTs(t){return new Date(t).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+function viewSignup(id){
+  var e=SAMPLE_EVENTS.concat(loadEv()).filter(function(x){return x.id===id})[0];
+  if(!e) return '<div class="empty">That event no longer exists.</div>';
+  var su=getSU(id),cap=capOf(e),dropped=getDropped(id);
+  var rows=su.map(function(t,i){var wl=cap!==null&&i>=cap;
+    return '<li class="team"><span class="pos">'+(i+1)+'</span><div style="flex:1"><strong>'+esc(t.team)+'</strong><div class="meta">Signed up '+esc(fmtTs(t.ts))+(t.roster?' · '+esc(t.roster):'')+'</div></div><span class="tag'+(wl?'':' ok')+'" style="margin:0">'+(wl?'Waitlist':'Confirmed')+'</span><button data-drop="'+t.ts+'" style="padding:4px 10px;font-size:.85rem">Drop out</button>'+(dropping===String(t.ts)?dropForm(t):'')+'</li>';
+  }).join("");
+  return '<button class="back" data-go="events">Back to events</button>'
+    +'<div class="profile"><section><h1>Sign up for '+esc(e.title)+'</h1>'
+    +'<p class="meta">'+esc(e.type)+' · '+esc(e.game)+' · '+esc(fmtDate(e.date,e.time))+' · '+esc(e.region)+'</p>'
+    +'<p class="note">Spots go to teams in the order they sign up. '+(cap!==null?'Any team can sign up. The first '+cap+' are confirmed, and the rest are waitlisted and move up if a team drops out.':'Any team can sign up, and teams can drop out at any time.')+' Signups are saved only in this browser for now.</p>'
+    +'<form id="suform" novalidate>'
+    +'<div><label for="t_name">Team name</label><input id="t_name" maxlength="40"></div>'
+    +'<div><label for="t_contact">Captain’s contact</label><input id="t_contact" maxlength="80" placeholder="Discord name or email"></div>'
+    +'<div><label for="t_roster">Players (optional)</label><input id="t_roster" maxlength="80" placeholder="e.g. 5 players, or list gamer tags"></div>'
+    +'<div id="suerr" class="meta" role="alert" style="color:var(--err)"></div>'
+    +'<div><button class="primary" type="submit">Sign up team</button></div></form></section>'
+    +'<aside class="side"><h2 style="font-size:1.15rem">Teams signed up</h2><p class="meta">'+esc(spotsText(e))+'</p>'
+    +(rows?'<ol class="teams">'+rows+'</ol>':'<p class="meta">No teams yet. Be the first to sign up.</p>')
+    +(dropped.length?'<h3 style="font-size:1rem;margin-top:18px">Dropped out</h3><ul class="meta" style="padding-left:18px;margin:6px 0 0">'+dropped.map(function(t){return '<li>'+esc(t.team)+' ('+esc(fmtTs(t.drop))+')</li>'}).join("")+'</ul>':'')+'</aside></div>';
+}
+document.addEventListener("submit",function(ev){
+  if(ev.target.id!=="suform")return;ev.preventDefault();
+  var id=location.hash.slice(8),v=function(i){return document.getElementById(i).value.trim()},err=document.getElementById("suerr");
+  if(!v("t_name")){err.textContent="Enter a team name to sign up.";return}
+  if(!v("t_contact")){err.textContent="Add a contact so the host can reach your captain.";return}
+  var dupe=getSU(id).some(function(t){return t.team.toLowerCase()===v("t_name").toLowerCase()});
+  if(dupe){err.textContent="A team with that name has already signed up. Use a different name.";return}
+  var all=loadSU();(all[id]=all[id]||[]).push({team:v("t_name"),contact:v("t_contact"),roster:v("t_roster"),ts:Date.now()});
+  saveSU(all);toast("Team signed up");route();
+});
+
+document.addEventListener("click",function(e){
+  var dr=e.target.closest("[data-drop]");if(dr){dropping=dr.getAttribute("data-drop");rerenderSignup();return}
+  if(e.target.closest("[data-dropcancel]")){dropping=null;rerenderSignup();return}
+  var dk=e.target.closest("[data-dropconfirm]");
+  if(dk){
+    var id=location.hash.slice(8),ts=dk.getAttribute("data-dropconfirm");
+    var t=allSU(id).filter(function(x){return String(x.ts)===ts})[0],val=document.getElementById("d_contact").value.trim().toLowerCase();
+    if(!t||val!==String(t.contact).toLowerCase()){document.getElementById("dperr").textContent="That doesn’t match the contact used at signup. Check it and try again.";return}
+    var d=loadDR();(d[id]=d[id]||{})[ts]=Date.now();saveDR(d);dropping=null;toast("Team dropped out");rerenderSignup();
+  }
+});
+
+/* ---------- Rosters, search, and bookmarks ---------- */
+var MORE=[
+{id:"s6",handle:"Halcyon",game:"Valorant",rank:"Radiant",role:"Initiator",region:"North America",lft:false,bio:"Team captain. Runs structured VOD reviews and builds the team’s default executes.",contact:"Via Northern Lights Esports",clips:[]},
+{id:"s7",handle:"Brightside",game:"Valorant",rank:"Immortal 3",role:"Controller",region:"North America",lft:false,bio:"Smokes specialist with strong mid-round adaptation.",contact:"Via Northern Lights Esports",clips:[]},
+{id:"s8",handle:"Torque",game:"Counter-Strike 2",rank:"FACEIT Level 10",role:"Rifler",region:"North America",lft:false,bio:"Consistent entry rifler and trade partner.",contact:"Via Northern Lights Esports",clips:[]},
+{id:"s9",handle:"Tidecaller",game:"League of Legends",rank:"Grandmaster",role:"Mid",region:"Oceania",lft:false,bio:"Control mage player focused on wave management and roams.",contact:"Via Pacific Rim Academy",clips:[]},
+{id:"s10",handle:"Gridlock",game:"Overwatch 2",rank:"Top 500",role:"Hitscan DPS",region:"Oceania",lft:false,bio:"Hitscan DPS with a deep hero pool and calm comms.",contact:"Via Pacific Rim Academy",clips:[]},
+{id:"s11",handle:"Slipstream",game:"Rocket League",rank:"Grand Champion 2",role:"Defender",region:"Europe",lft:false,bio:"Rotation-focused defender who plays for the team’s weekend cups.",contact:"Via Crimson Tide Gaming",clips:[]}
+];
+profiles=profiles.slice(0,5).concat(MORE,profiles.slice(5));
+SAMPLE_ORGS[0].players=["s6","s7","s8"];SAMPLE_ORGS[0].staff=[{name:"Marisol V.",title:"Head coach"},{name:"Theo K.",title:"Team manager"},{name:"Ines R.",title:"Analyst"}];
+SAMPLE_ORGS[1].players=["s9","s10"];SAMPLE_ORGS[1].staff=[{name:"Jun P.",title:"Head coach"},{name:"Alana W.",title:"General manager"}];
+SAMPLE_ORGS[2].players=["s3","s11"];SAMPLE_ORGS[2].staff=[{name:"Pieter D.",title:"Captain and manager"}];
+
+function loadSV(){try{var o=JSON.parse(localStorage.getItem("vitaldex_saved")||"{}");return {p:o.p||[],o:o.o||[]}}catch(e){return {p:[],o:[]}}}
+function saveSV(o){try{localStorage.setItem("vitaldex_saved",JSON.stringify(o))}catch(e){}}
+function bmLabel(on,full){return full?(on?"★ Saved":"☆ Save"):(on?"★":"☆")}
+function bmBtn(k,id,cls){
+  var on=loadSV()[k].indexOf(id)>-1,full=cls==="full";
+  return '<button class="bm '+(cls||"")+'" data-bm="'+k+':'+esc(id)+'" data-full="'+(full?1:0)+'" aria-pressed="'+on+'"'+(full?'':' aria-label="'+(on?'Remove from saved':'Save')+'"')+'>'+bmLabel(on,full)+'</button>';
+}
+function playerCard(p){
+  return '<div class="cw"><button class="card" data-open="'+esc(p.id)+'"><h3>'+esc(p.handle)+'</h3>'
+    +'<div class="meta">'+esc(p.game)+' · '+esc(p.role)+'</div><div class="meta">'+esc(p.rank)+' · '+esc(p.region)+'</div>'
+    +(p.lft?'<span class="tag ok">Looking for a team</span>':'<span class="tag">Not looking</span>')
+    +(p.clips&&p.clips.length?'<span class="tag">'+p.clips.length+' clip'+(p.clips.length>1?'s':'')+'</span>':'')
+    +'</button>'+bmBtn("p",p.id)+'</div>';
+}
+function orgCard(o){
+  return '<div class="cw"><button class="card" data-org="'+esc(o.id)+'"><h3>'+esc(o.name)+'</h3>'
+    +'<div class="meta">'+esc(o.type)+' · '+esc(o.region)+'</div><div class="meta">'+esc(o.games.join(", "))+'</div>'
+    +(o.recruiting?'<span class="tag ok">Recruiting</span>':'<span class="tag">Not recruiting</span>')
+    +(o.verified?'<span class="tag cy">Verified</span>':'')
+    +((o.players||[]).length?'<span class="tag">'+o.players.length+' players</span>':'')
+    +'</button>'+bmBtn("o",o.id)+'</div>';
+}
+function findP(id){return profiles.filter(function(x){return x.id===id})[0]}
+function findO(id){return SAMPLE_ORGS.filter(function(x){return x.id===id})[0]}
+function viewSaved(){
+  var sv=loadSV(),ps=sv.p.map(findP).filter(Boolean),os=sv.o.map(findO).filter(Boolean);
+  return '<h1>Saved</h1><p class="lede">Players and organizations you’ve bookmarked. Saved items are kept in this browser for now.</p>'
+    +'<h2>Players</h2>'+(ps.length?'<div class="grid">'+ps.map(playerCard).join("")+'</div>':'<div class="empty">No saved players yet. Tap ☆ on any player to keep them here.</div>')
+    +'<h2 style="margin-top:28px">Organizations</h2>'+(os.length?'<div class="grid">'+os.map(orgCard).join("")+'</div>':'<div class="empty">No saved organizations yet. Tap ☆ on any organization to keep it here.</div>');
+}
+var gq="";
+function viewSearch(){
+  var q=gq.trim().toLowerCase(),head='<h1>Search</h1>';
+  if(!q) return head+'<p class="lede">Type a gamer tag, game, rank, role, team, staff name, or event in the search box at the top.</p>';
+  var has=function(t){return t.toLowerCase().indexOf(q)>-1};
+  var ps=profiles.filter(function(p){return has([p.handle,p.game,p.rank,p.role,p.region,p.bio].join(" "))});
+  var os=SAMPLE_ORGS.filter(function(o){
+    var names=(o.players||[]).map(function(i){var x=findP(i);return x?x.handle:""}).concat((o.staff||[]).map(function(m){return m.name+" "+m.title}));
+    return has([o.name,o.type,o.games.join(" "),o.region].concat(names).join(" "));
+  });
+  var evs=SAMPLE_EVENTS.concat(loadEv()).filter(function(e){return has([e.title,e.game,e.type,e.region].join(" "))});
+  if(!ps.length&&!os.length&&!evs.length) return head+'<div class="empty">Nothing matches “'+esc(gq)+'”. Try a game, rank, or role instead.</div>';
+  var evh=evs.map(function(e){return '<button class="card" data-go="signup-'+esc(e.id)+'"><h3>'+esc(e.title)+'</h3><div class="meta">'+esc(e.type)+' · '+esc(e.game)+'</div><div class="meta">'+esc(fmtDate(e.date,e.time))+'</div></button>'}).join("");
+  return head
+    +(ps.length?'<h2>Players ('+ps.length+')</h2><div class="grid">'+ps.map(playerCard).join("")+'</div>':'')
+    +(os.length?'<h2 style="margin-top:28px">Organizations ('+os.length+')</h2><div class="grid">'+os.map(orgCard).join("")+'</div>':'')
+    +(evs.length?'<h2 style="margin-top:28px">Events ('+evs.length+')</h2><div class="grid">'+evh+'</div>':'');
+}
+document.addEventListener("input",function(e){
+  if(e.target.id!=="gq")return;
+  gq=e.target.value;
+  if(location.hash==="#search")app.innerHTML=viewSearch();else location.hash="search";
+});
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="gsearch")return;e.preventDefault();
+  gq=document.getElementById("gq").value;
+  if(location.hash==="#search")app.innerHTML=viewSearch();else location.hash="search";
+});
+document.addEventListener("click",function(e){
+  var bk=e.target.closest("[data-back]");
+  if(bk){if(history.length>1)history.back();else location.hash="browse";return}
+  var b=e.target.closest("[data-bm]");
+  if(b){
+    var key=b.getAttribute("data-bm"),kv=key.split(":"),sv=loadSV(),i=sv[kv[0]].indexOf(kv[1]);
+    if(i>-1)sv[kv[0]].splice(i,1);else sv[kv[0]].push(kv[1]);
+    saveSV(sv);
+    var on=i===-1;
+    document.querySelectorAll('[data-bm="'+key+'"]').forEach(function(x){
+      var full=x.getAttribute("data-full")==="1";
+      x.setAttribute("aria-pressed",on);x.textContent=bmLabel(on,full);
+      if(!full)x.setAttribute("aria-label",on?"Remove from saved":"Save");
+    });
+    if(location.hash==="#saved")app.innerHTML=viewSaved();
+  }
+});
 
 /* ---------- Router ---------- */
 var app=document.getElementById("app");
@@ -172,6 +443,13 @@ function route(){
   var h=location.hash.replace("#","")||"browse";
   if(h==="create") app.innerHTML=viewCreate();
   else if(h.indexOf("p-")===0) app.innerHTML=viewProfile(h.slice(2));
+  else if(h==="orgs") app.innerHTML=viewOrgs();
+  else if(h.indexOf("o-")===0) app.innerHTML=viewOrg(h.slice(2));
+  else if(h==="events") app.innerHTML=viewEvents();
+  else if(h==="host") app.innerHTML=viewHost();
+  else if(h==="search") app.innerHTML=viewSearch();
+  else if(h==="saved") app.innerHTML=viewSaved();
+  else if(h.indexOf("signup-")===0) app.innerHTML=viewSignup(h.slice(7));
   else app.innerHTML=viewBrowse();
   window.scrollTo(0,0);
 }
