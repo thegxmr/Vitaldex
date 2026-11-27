@@ -53,6 +53,11 @@ textarea{min-height:90px;resize:vertical}
 .linkbtn:hover{background:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #gsearch{flex:1 1 220px;max-width:380px}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;flex:none;color:#fff;font-family:var(--head);font-weight:700}
+.av.sq{border-radius:12px}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:6px}.who h3{margin:0}
+[data-swatch][aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}
 .empty{padding:40px;text-align:center;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
 .back{margin-bottom:18px}
 .profile{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px}
@@ -149,20 +154,22 @@ function viewProfile(id){
   }).join("");
   if(!clips) clips='<div class="clipbox"><strong>No clips yet</strong><span>Players add YouTube links when they edit their profile.</span></div>';
   return '<button class="back" data-back="1">Back</button>'
-    +'<div class="profile"><section><h1>'+esc(p.handle)+'</h1>'
+    +'<div class="profile"><section><div class="who" style="gap:16px;margin-bottom:10px">'+avatarHtml(p,88)+'<h1 style="margin:0">'+esc(p.handle)+'</h1></div>'
     +'<p class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</p>'
     +(org?'<p class="meta">Team: <button class="linkbtn" data-org="'+esc(org.id)+'">'+esc(org.name)+'</button></p>':'')
     +'<p>'+esc(p.bio)+'</p><h2>Clips</h2><div class="clips">'+clips+'</div></section>'
     +'<aside class="side"><dl><dt>Region</dt><dd>'+esc(p.region)+'</dd><dt>Status</dt><dd>'+(p.lft?'Looking for a team':'Not looking right now')+'</dd></dl>'
     +'<button class="primary" id="contactBtn" style="width:100%">Contact player</button>'
-    +'<div style="height:8px"></div>'+bmBtn("p",p.id,"full")
+    +'<div style="height:8px"></div>'+bmBtn("p",p.id,"full")+ownTools("p",p.id)
     +'<div id="contactOut" class="meta" style="margin-top:12px"></div></aside></div>';
 }
 
 function viewCreate(){
+  newAvatar="";newColor=null;editingId=null;
   return '<h1>Create your player profile</h1>'
     +'<p class="lede">Tell teams who you are and show them your best plays. You can add clips by pasting YouTube links.</p>'
     +'<form id="form" novalidate>'
+    +'<div><label for="f_photo">Profile picture (optional)</label><div class="who" style="gap:16px;align-items:flex-start"><span id="avprev">'+avatarHtml({handle:"?"},72)+'</span><div><input id="f_photo" type="file" accept="image/*"><div class="meta" style="margin:8px 0 4px">No photo? Pick a color for your initial.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+AVC.map(function(c,i){return '<button type="button" data-swatch="'+i+'" aria-label="Color '+(i+1)+'" aria-pressed="false" style="width:28px;height:28px;padding:0;border-radius:50%;background:'+c+'"></button>'}).join("")+'<button type="button" data-rmphoto="1" style="padding:4px 10px;font-size:.85rem">Remove photo</button></div></div></div></div>'
     +'<div class="row"><div><label for="f_handle">Gamer tag</label><input id="f_handle" required maxlength="30"></div>'
     +'<div><label for="f_game">Main game</label><select id="f_game">'+opts(GAMES,"")+'</select></div></div>'
     +'<div class="row"><div><label for="f_rank">Rank</label><input id="f_rank" maxlength="40" placeholder="e.g. Diamond 3"></div>'
@@ -201,7 +208,8 @@ function viewOrgs(){
   var cards=list.map(orgCard).join("");
   return '<h1>Find an organization to join.</h1>'
     +'<p class="lede">See which teams are recruiting, what roles they need, and what they expect from players.</p>'
-    +'<p class="note">Prototype: these organizations are samples.</p>'
+    +'<p class="note">Prototype: the sample organizations are made up. Organizations you register are saved only in this browser.</p>'
+    +'<div style="margin-bottom:18px"><button class="primary" data-go="neworg">Register your organization</button></div>'
     +'<div class="filters"><div><label for="o_q">Search</label><input id="o_q" type="search" placeholder="Organization name" value="'+esc(ofil.q)+'"></div>'
     +'<div><label for="o_g">Game</label><select id="o_g">'+opts(GAMES,ofil.game,"All games")+'</select></div>'
     +'<div><label for="o_r">Region</label><select id="o_r">'+opts(REGIONS,ofil.region,"All regions")+'</select></div>'
@@ -213,10 +221,10 @@ function viewOrg(id){
   if(!o) return '<div class="empty">That organization no longer exists.</div>';
   var roles=o.roles.length?o.roles.map(function(r){return '<span class="tag ok">'+esc(r)+'</span>'}).join(""):'<span class="meta">No open roles right now.</span>';
   var players=(o.players||[]).map(function(pid){return profiles.filter(function(x){return x.id===pid})[0]}).filter(Boolean);
-  var prow=players.map(function(p){return '<li class="team"><div style="flex:1"><button class="linkbtn" data-open="'+esc(p.id)+'">'+esc(p.handle)+'</button><div class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</div></div>'+bmBtn("p",p.id)+'</li>'}).join("");
+  var prow=players.map(function(p){return '<li class="team">'+avatarHtml(p,36)+'<div style="flex:1"><button class="linkbtn" data-open="'+esc(p.id)+'">'+esc(p.handle)+'</button><div class="meta">'+esc(p.game)+' · '+esc(p.role)+' · '+esc(p.rank)+'</div></div>'+bmBtn("p",p.id)+'</li>'}).join("");
   var srow=(o.staff||[]).map(function(m){return '<li class="team"><div style="flex:1"><strong>'+esc(m.name)+'</strong><div class="meta">'+esc(m.title)+'</div></div></li>'}).join("");
   return '<button class="back" data-back="1">Back</button>'
-    +'<div class="profile"><section><h1>'+esc(o.name)+'</h1>'
+    +'<div class="profile"><section><div class="who" style="gap:16px;margin-bottom:10px">'+avatarHtml({handle:o.name,avatar:o.logo,color:o.color},88,true)+'<h1 style="margin:0">'+esc(o.name)+'</h1></div>'
     +'<p class="meta">'+esc(o.type)+' · '+esc(o.region)+' · '+esc(o.games.join(", "))+'</p>'
     +'<p>'+esc(o.about)+'</p><h2>Open roles</h2><div>'+roles+'</div>'
     +'<h2 style="margin-top:22px">What they look for</h2><p>'+esc(o.reqs)+'</p>'
@@ -224,7 +232,7 @@ function viewOrg(id){
     +'<h2 style="margin-top:22px">Staff</h2>'+(srow?'<ul class="teams">'+srow+'</ul>':'<p class="meta">No staff listed yet.</p>')+'</section>'
     +'<aside class="side"><dl><dt>Status</dt><dd>'+(o.recruiting?'Recruiting':'Not recruiting')+'</dd><dt>Verification</dt><dd>'+(o.verified?'Verified organization':'Not verified yet')+'</dd></dl>'
     +'<button class="primary" data-contact="'+esc(o.contact)+'" style="width:100%">Get in touch</button>'
-    +'<div style="height:8px"></div>'+bmBtn("o",o.id,"full")
+    +'<div style="height:8px"></div>'+bmBtn("o",o.id,"full")+ownTools("o",o.id)
     +'<div id="orgOut" class="meta" style="margin-top:12px"></div></aside></div>';
 }
 function viewEvents(){
@@ -369,18 +377,18 @@ function bmBtn(k,id,cls){
   return '<button class="bm '+(cls||"")+'" data-bm="'+k+':'+esc(id)+'" data-full="'+(full?1:0)+'" aria-pressed="'+on+'"'+(full?'':' aria-label="'+(on?'Remove from saved':'Save')+'"')+'>'+bmLabel(on,full)+'</button>';
 }
 function playerCard(p){
-  return '<div class="cw"><button class="card" data-open="'+esc(p.id)+'"><h3>'+esc(p.handle)+'</h3>'
+  return '<div class="cw"><button class="card" data-open="'+esc(p.id)+'"><div class="who">'+avatarHtml(p,44)+'<h3>'+esc(p.handle)+'</h3></div>'
     +'<div class="meta">'+esc(p.game)+' · '+esc(p.role)+'</div><div class="meta">'+esc(p.rank)+' · '+esc(p.region)+'</div>'
     +(p.lft?'<span class="tag ok">Looking for a team</span>':'<span class="tag">Not looking</span>')
     +(p.clips&&p.clips.length?'<span class="tag">'+p.clips.length+' clip'+(p.clips.length>1?'s':'')+'</span>':'')
     +'</button>'+bmBtn("p",p.id)+'</div>';
 }
 function orgCard(o){
-  return '<div class="cw"><button class="card" data-org="'+esc(o.id)+'"><h3>'+esc(o.name)+'</h3>'
+  return '<div class="cw"><button class="card" data-org="'+esc(o.id)+'"><div class="who">'+avatarHtml({handle:o.name,avatar:o.logo,color:o.color},44,true)+'<h3>'+esc(o.name)+'</h3></div>'
     +'<div class="meta">'+esc(o.type)+' · '+esc(o.region)+'</div><div class="meta">'+esc(o.games.join(", "))+'</div>'
     +(o.recruiting?'<span class="tag ok">Recruiting</span>':'<span class="tag">Not recruiting</span>')
     +(o.verified?'<span class="tag cy">Verified</span>':'')
-    +((o.players||[]).length?'<span class="tag">'+o.players.length+' players</span>':'')
+    +(rosterCount(o)?'<span class="tag">'+rosterCount(o)+' players</span>':'')
     +'</button>'+bmBtn("o",o.id)+'</div>';
 }
 function findP(id){return profiles.filter(function(x){return x.id===id})[0]}
@@ -437,6 +445,151 @@ document.addEventListener("click",function(e){
   }
 });
 
+/* ---------- Profile pictures ---------- */
+var AVC=["#1f9a55","#3a7bd5","#8e5bd9","#b8661a","#c2456b","#1c8da1"], newAvatar="", newColor=null;
+function avatarHtml(p,size,sq){
+  var st='width:'+size+'px;height:'+size+'px;font-size:'+Math.round(size*0.45)+'px';
+  if(p.avatar&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(p.avatar)) return '<span class="av'+(sq?' sq':'')+'" style="'+st+'"><img src="'+p.avatar+'" alt=""></span>';
+  var t=String(p.handle||"?"),h=0;for(var i=0;i<t.length;i++)h+=t.charCodeAt(i);
+  var c=AVC[(typeof p.color==="number"?p.color:h)%AVC.length];
+  return '<span class="av'+(sq?' sq':'')+'" aria-hidden="true" style="'+st+';background:'+c+'">'+esc(t.charAt(0).toUpperCase())+'</span>';
+}
+function updatePrev(){
+  var el=document.getElementById("avprev");if(!el)return;
+  var h=document.getElementById("f_handle")||document.getElementById("g_name"),sq=!!document.getElementById("g_name");
+  el.innerHTML=avatarHtml({handle:(h&&h.value.trim())||"?",avatar:newAvatar,color:newColor},72,sq);
+  document.querySelectorAll("[data-swatch]").forEach(function(b){b.setAttribute("aria-pressed",String(newColor!==null&&String(newColor)===b.getAttribute("data-swatch")))});
+}
+function clearPhoto(){newAvatar="";var f=document.getElementById("f_photo");if(f)f.value=""}
+document.addEventListener("input",function(e){if(e.target.id==="f_handle"||e.target.id==="g_name")updatePrev()});
+document.addEventListener("click",function(e){
+  var sw=e.target.closest("[data-swatch]");
+  if(sw){newColor=parseInt(sw.getAttribute("data-swatch"),10);clearPhoto();updatePrev();return}
+  if(e.target.closest("[data-rmphoto]")){clearPhoto();updatePrev()}
+});
+document.addEventListener("change",function(e){
+  if(e.target.id!=="f_photo")return;
+  var f=e.target.files[0],err=document.getElementById("err");
+  if(!f)return;
+  if(!/^image\//.test(f.type)){err.textContent="Choose an image file, such as a JPG or PNG.";clearPhoto();return}
+  if(f.size>8*1024*1024){err.textContent="That image is over 8 MB. Choose a smaller one.";clearPhoto();return}
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var S=256,c=document.createElement("canvas");c.width=S;c.height=S;
+      var m=Math.min(img.width,img.height);
+      c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S);
+      newAvatar=c.toDataURL("image/jpeg",0.85);newColor=null;err.textContent="";updatePrev();
+    };
+    img.onerror=function(){err.textContent="That file couldn’t be read as an image. Try a JPG or PNG.";clearPhoto()};
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+/* ---------- Edit, delete, and organization registration ---------- */
+var editingId=null, editingOrg=null;
+function loadOrgs(){try{return JSON.parse(localStorage.getItem("vitaldex_orgs")||"[]")}catch(e){return []}}
+function saveOrgs(l){try{localStorage.setItem("vitaldex_orgs",JSON.stringify(l))}catch(e){}}
+loadOrgs().forEach(function(o){SAMPLE_ORGS.push(o)});
+function rosterCount(o){return (o.players||[]).filter(findP).length}
+function isMine(k,id){return (k==="p"?loadMine():loadOrgs()).some(function(x){return x.id===id})}
+function ownTools(k,id){
+  if(!isMine(k,id))return "";
+  var key=k+":"+id;
+  return '<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><div class="meta" style="margin-bottom:8px">This is your listing.</div>'
+    +'<button data-edit="'+esc(key)+'" style="width:100%;margin-bottom:8px">Edit</button><button data-del="'+esc(key)+'" style="width:100%">Delete</button>'
+    +'<div id="ownOut" class="meta" style="margin-top:8px"></div></div>';
+}
+function setVal(id,v){var el=document.getElementById(id);if(el)el.value=v==null?"":v}
+function startEdit(id){
+  var p=loadMine().filter(function(x){return x.id===id})[0];
+  if(!p){app.innerHTML='<div class="empty">You can only edit profiles you created on this device.</div>';return}
+  app.innerHTML=viewCreate();editingId=id;
+  setVal("f_handle",p.handle);setVal("f_game",p.game);setVal("f_rank",p.rank==="Unranked"?"":p.rank);setVal("f_role",p.role==="Flex"?"":p.role);setVal("f_region",p.region);
+  setVal("f_bio",p.bio==="No bio yet."?"":p.bio);setVal("f_contact",p.contact==="Not provided"?"":p.contact);
+  (p.clips||[]).forEach(function(u,i){setVal("f_c"+(i+1),u)});
+  document.getElementById("f_lft").checked=!!p.lft;
+  newAvatar=p.avatar||"";newColor=typeof p.color==="number"?p.color:null;updatePrev();
+  app.querySelector("h1").textContent="Edit your profile";
+  app.querySelector('#form button[type="submit"]').textContent="Save changes";
+}
+function photoBlock(){
+  return '<div><label for="f_photo">Logo (optional)</label><div class="who" style="gap:16px;align-items:flex-start"><span id="avprev">'+avatarHtml({handle:"?"},72,true)+'</span><div><input id="f_photo" type="file" accept="image/*"><div class="meta" style="margin:8px 0 4px">No logo? Pick a color for your initial.</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+    +AVC.map(function(c,i){return '<button type="button" data-swatch="'+i+'" aria-label="Color '+(i+1)+'" aria-pressed="false" style="width:28px;height:28px;padding:0;border-radius:50%;background:'+c+'"></button>'}).join("")
+    +'<button type="button" data-rmphoto="1" style="padding:4px 10px;font-size:.85rem">Remove logo</button></div></div></div></div>';
+}
+function viewOrgForm(){
+  editingOrg=null;newAvatar="";newColor=null;
+  return '<button class="back" data-back="1">Back</button><h1>Register your organization</h1>'
+    +'<p class="lede">List your team so players can find it, see your roster, and get in touch.</p>'
+    +'<form id="orgform" novalidate>'+photoBlock()
+    +'<div class="row"><div><label for="g_name">Organization name</label><input id="g_name" maxlength="50"></div>'
+    +'<div><label for="g_type">Level</label><select id="g_type">'+opts(["Amateur","Semi-pro","Professional","Academy","Collegiate","Community"],"")+'</select></div></div>'
+    +'<div><label>Games you compete in</label><div style="display:flex;flex-wrap:wrap;gap:6px 18px">'+GAMES.map(function(g,i){return '<div class="check"><input id="g_game_'+i+'" type="checkbox"><label for="g_game_'+i+'">'+esc(g)+'</label></div>'}).join("")+'</div></div>'
+    +'<div><label for="g_region">Region</label><select id="g_region">'+opts(REGIONS,"")+'</select></div>'
+    +'<div><label for="g_about">About your organization</label><textarea id="g_about" maxlength="500"></textarea></div>'
+    +'<div class="check"><input id="g_rec" type="checkbox" checked><label for="g_rec">We’re recruiting players</label></div>'
+    +'<div><label for="g_roles">Open roles (separate with commas)</label><input id="g_roles" maxlength="100" placeholder="e.g. Duelist, Support"></div>'
+    +'<div><label for="g_reqs">What you look for in players</label><textarea id="g_reqs" maxlength="400"></textarea></div>'
+    +'<div><label for="g_players">Player roster (gamer tags with a VitalDex profile, separated by commas)</label><input id="g_players" maxlength="200"></div>'
+    +'<div><label for="g_staff">Staff (one per line: name, role)</label><textarea id="g_staff" maxlength="400" placeholder="Alex, Head coach"></textarea></div>'
+    +'<div><label for="g_contact">How should players contact you?</label><input id="g_contact" maxlength="80" placeholder="Discord invite or email"></div>'
+    +'<div id="err" class="meta" role="alert" style="color:var(--err)"></div>'
+    +'<div><button class="primary" type="submit">Publish organization</button></div></form>';
+}
+function startEditOrg(id){
+  var o=loadOrgs().filter(function(x){return x.id===id})[0];
+  if(!o){app.innerHTML='<div class="empty">You can only edit organizations you registered on this device.</div>';return}
+  app.innerHTML=viewOrgForm();editingOrg=id;
+  setVal("g_name",o.name);setVal("g_type",o.type);setVal("g_region",o.region);setVal("g_about",o.about==="No description yet."?"":o.about);
+  GAMES.forEach(function(g,i){document.getElementById("g_game_"+i).checked=o.games.indexOf(g)>-1});
+  document.getElementById("g_rec").checked=!!o.recruiting;setVal("g_roles",(o.roles||[]).join(", "));
+  setVal("g_reqs",o.reqs==="No requirements listed."?"":o.reqs);
+  setVal("g_players",(o.players||[]).map(findP).filter(Boolean).map(function(x){return x.handle}).join(", "));
+  setVal("g_staff",(o.staff||[]).map(function(m){return m.name+", "+m.title}).join("\n"));
+  setVal("g_contact",o.contact==="Not provided"?"":o.contact);
+  newAvatar=o.logo||"";newColor=typeof o.color==="number"?o.color:null;updatePrev();
+  app.querySelector("h1").textContent="Edit your organization";
+  app.querySelector('#orgform button[type="submit"]').textContent="Save changes";
+}
+document.addEventListener("submit",function(e){
+  if(e.target.id!=="orgform")return;e.preventDefault();
+  var v=function(i){return document.getElementById(i).value.trim()},err=document.getElementById("err");
+  var games=GAMES.filter(function(g,i){return document.getElementById("g_game_"+i).checked});
+  if(!v("g_name")){err.textContent="Enter your organization’s name to continue.";return}
+  if(!games.length){err.textContent="Choose at least one game you compete in.";return}
+  if(!v("g_region")){err.textContent="Choose your region so players can find you.";return}
+  var missing=[];
+  var players=v("g_players").split(",").map(function(t){return t.trim()}).filter(Boolean).map(function(t){
+    var m=profiles.filter(function(x){return x.handle.toLowerCase()===t.toLowerCase()})[0];if(!m)missing.push(t);return m&&m.id}).filter(Boolean);
+  if(missing.length){err.textContent="No player profile found for: "+missing.join(", ")+". Players need to create a profile first, or remove them from the roster.";return}
+  var staff=v("g_staff").split("\n").map(function(l){return l.trim()}).filter(Boolean).map(function(l){
+    var i=l.indexOf(",");return i<0?{name:l,title:"Staff"}:{name:l.slice(0,i).trim(),title:l.slice(i+1).trim()||"Staff"}});
+  var o={id:editingOrg||"uo"+Date.now(),name:v("g_name"),type:v("g_type"),games:games,region:v("g_region"),recruiting:document.getElementById("g_rec").checked,
+    roles:v("g_roles").split(",").map(function(t){return t.trim()}).filter(Boolean),reqs:v("g_reqs")||"No requirements listed.",about:v("g_about")||"No description yet.",
+    contact:v("g_contact")||"Not provided",verified:false,players:players,staff:staff,logo:newAvatar,color:newColor};
+  var mine=loadOrgs(),wasEdit=!!editingOrg;
+  if(wasEdit){mine=mine.map(function(x){return x.id===o.id?o:x});SAMPLE_ORGS=SAMPLE_ORGS.map(function(x){return x.id===o.id?o:x})}else{mine.push(o);SAMPLE_ORGS.push(o)}
+  saveOrgs(mine);editingOrg=null;toast(wasEdit?"Organization updated":"Organization published");location.hash="o-"+o.id;
+});
+document.addEventListener("click",function(e){
+  var ed=e.target.closest("[data-edit]");
+  if(ed){var kv=ed.getAttribute("data-edit").split(":");location.hash=(kv[0]==="p"?"edit-":"editorg-")+kv[1];return}
+  var dl=e.target.closest("[data-del]");
+  if(dl){document.getElementById("ownOut").innerHTML='Delete this listing? This can’t be undone.<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button data-delok="'+esc(dl.getAttribute("data-del"))+'" style="background:var(--err);border-color:var(--err);color:#2a0710">Yes, delete</button><button data-delcancel="1">Cancel</button></div>';return}
+  if(e.target.closest("[data-delcancel]")){document.getElementById("ownOut").innerHTML="";return}
+  var ok=e.target.closest("[data-delok]");
+  if(ok){
+    var p=ok.getAttribute("data-delok").split(":"),k=p[0],id=p[1],keep=function(x){return x.id!==id};
+    if(k==="p"){saveMine(loadMine().filter(keep));profiles=profiles.filter(keep)}
+    else{saveOrgs(loadOrgs().filter(keep));SAMPLE_ORGS=SAMPLE_ORGS.filter(keep)}
+    var sv=loadSV();sv[k]=sv[k].filter(function(x){return x!==id});saveSV(sv);
+    toast("Listing deleted");location.hash=k==="p"?"browse":"orgs";
+  }
+});
+
 /* ---------- Router ---------- */
 var app=document.getElementById("app");
 function route(){
@@ -449,6 +602,9 @@ function route(){
   else if(h==="host") app.innerHTML=viewHost();
   else if(h==="search") app.innerHTML=viewSearch();
   else if(h==="saved") app.innerHTML=viewSaved();
+  else if(h==="neworg") app.innerHTML=viewOrgForm();
+  else if(h.indexOf("editorg-")===0) startEditOrg(h.slice(8));
+  else if(h.indexOf("edit-")===0) startEdit(h.slice(5));
   else if(h.indexOf("signup-")===0) app.innerHTML=viewSignup(h.slice(7));
   else app.innerHTML=viewBrowse();
   window.scrollTo(0,0);
@@ -484,10 +640,12 @@ document.addEventListener("submit",function(e){
   if(!v("f_handle")){err.textContent="Enter a gamer tag to continue.";return}
   if(!v("f_region")){err.textContent="Choose your region so teams can find you.";return}
   var clips=[v("f_c1"),v("f_c2"),v("f_c3")].filter(function(u){return u&&safeUrl(u)});
-  var p={id:"u"+Date.now(),handle:v("f_handle"),game:v("f_game"),rank:v("f_rank")||"Unranked",role:v("f_role")||"Flex",region:v("f_region"),
-    lft:document.getElementById("f_lft").checked,bio:v("f_bio")||"No bio yet.",contact:v("f_contact")||"Not provided",clips:clips};
-  var mine=loadMine();mine.push(p);saveMine(mine);profiles.push(p);
-  toast("Profile published");location.hash="p-"+p.id;
+  var p={id:editingId||"u"+Date.now(),handle:v("f_handle"),game:v("f_game"),rank:v("f_rank")||"Unranked",role:v("f_role")||"Flex",region:v("f_region"),
+    lft:document.getElementById("f_lft").checked,bio:v("f_bio")||"No bio yet.",contact:v("f_contact")||"Not provided",clips:clips,avatar:newAvatar,color:newColor};
+  var mine=loadMine(),wasEdit=!!editingId;
+  if(wasEdit){mine=mine.map(function(x){return x.id===p.id?p:x});profiles=profiles.map(function(x){return x.id===p.id?p:x})}else{mine.push(p);profiles.push(p)}
+  saveMine(mine);editingId=null;
+  toast(wasEdit?"Profile updated":"Profile published");location.hash="p-"+p.id;
 });
 
 route();
